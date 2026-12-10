@@ -1,0 +1,287 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InfinityOS</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:linear-gradient(145deg,#171a24,#050507);
+ color:white;font-family:Arial,sans-serif;min-height:100vh;
+}
+.status{
+ display:flex;justify-content:space-between;
+ padding:15px 22px;font-size:14px
+}
+.island{
+ position:fixed;top:12px;left:50%;
+ transform:translateX(-50%);
+ width:155px;min-height:43px;
+ background:rgba(0,0,0,.96);
+ border:1px solid #303030;
+ border-radius:35px;padding:10px 13px;
+ z-index:1000;cursor:pointer;
+ box-shadow:0 8px 30px #0009;
+ backdrop-filter:blur(25px);
+ transition:all .35s ease;overflow:hidden
+}
+.island.expanded{
+ width:min(350px,92vw);min-height:175px
+}
+.top{display:flex;align-items:center;gap:10px}
+.dot{
+ width:24px;height:24px;border-radius:50%;
+ background:#252525;display:grid;place-items:center
+}
+.track{flex:1}
+.track b{font-size:11px}
+.track small{display:block;color:#999;font-size:9px;margin-top:3px}
+.wave{color:#38e69b;font-size:19px}
+.details{display:none;padding-top:18px}
+.expanded .details{display:block;animation:fade .3s}
+@keyframes fade{
+ from{opacity:0;transform:translateY(-7px)}
+ to{opacity:1;transform:translateY(0)}
+}
+.progress{height:4px;background:#333;margin:12px 0;border-radius:10px}
+.progress span{display:block;width:35%;height:100%;background:#38e69b}
+.controls{display:flex;justify-content:center;gap:35px;font-size:22px}
+.panel{padding:30px 20px;margin-top:55px}
+.panel h1{font-size:32px}
+.card{
+ background:#ffffff0b;border:1px solid #ffffff18;
+ border-radius:22px;padding:20px;margin:15px 0;
+ backdrop-filter:blur(20px)
+}
+button{
+ background:#242630;color:white;border:1px solid #ffffff20;
+ border-radius:14px;padding:13px 17px;margin:5px;cursor:pointer
+}
+button:active{transform:scale(.97)}
+input[type=range]{width:100%;accent-color:white}
+.update-popup{
+ display:none;position:fixed;inset:0;z-index:9999;
+ background:#000b;backdrop-filter:blur(15px);
+ align-items:center;justify-content:center;padding:20px
+}
+.update-box{
+ width:100%;max-width:350px;background:#111216;
+ border:1px solid #383838;border-radius:26px;
+ padding:25px;text-align:center;
+ box-shadow:0 15px 60px #000
+}
+.update-box p{color:#aaa;font-size:14px}
+.update-box button:first-of-type{
+ background:white;color:black;font-weight:bold;width:100%
+}
+.update-box button:last-of-type{width:100%}
+#notice{
+ display:none;position:fixed;top:75px;left:50%;
+ transform:translateX(-50%);width:90%;max-width:350px;
+ background:#191b22;border:1px solid #333;
+ border-radius:18px;padding:15px;z-index:2000
+}
+</style>
+</head>
+
+<body>
+
+<div class="status">
+ <span id="clock">9:41</span>
+ <span>● Wi-Fi ▰</span>
+</div>
+
+<div class="island" id="island" onclick="toggleIsland()">
+ <div class="top">
+  <div class="dot">♫</div>
+  <div class="track">
+   <b>InfinityOS</b>
+   <small id="islandStatus">Ready to play</small>
+  </div>
+  <div class="wave">♫</div>
+ </div>
+ <div class="details">
+  <b id="song">InfinityOS Music</b>
+  <div class="progress"><span></span></div>
+  <div class="controls">
+   <span onclick="event.stopPropagation();previous()">⏮</span>
+   <span onclick="event.stopPropagation();playMusic()" id="play">▶</span>
+   <span onclick="event.stopPropagation();next()">⏭</span>
+  </div>
+ </div>
+</div>
+
+<div id="notice">
+ <b id="noticeTitle">InfinityOS</b>
+ <p id="noticeText">Welcome!</p>
+</div>
+
+<main class="panel">
+ <h1>∞ InfinityOS</h1>
+ <p>Welcome to your Dynamic Island.</p>
+
+ <div class="card">
+  <h3>🎵 Music Player</h3>
+  <p id="musicStatus">Music stopped</p>
+  <button onclick="playMusic()">Play / Pause</button>
+  <button onclick="next()">Next</button>
+ </div>
+
+ <div class="card">
+  <h3>🔋 Battery</h3>
+  <p id="battery">Checking battery...</p>
+  <button onclick="showNotice('Battery','Battery information is displayed above.')">Battery details</button>
+ </div>
+
+ <div class="card">
+  <h3>🔔 Notifications</h3>
+  <button onclick="showNotice('New notification','Welcome to InfinityOS!')">Test notification</button>
+ </div>
+
+ <div class="card">
+  <h3>🔊 Volume</h3>
+  <input type="range" min="0" max="100" value="50"
+   oninput="document.getElementById('volume').textContent=this.value+'%'">
+  <p id="volume">50%</p>
+ </div>
+
+ <div class="card">
+  <h3>⚙️ Dynamic Island</h3>
+  <button onclick="toggleIsland()">Expand / Collapse</button>
+ </div>
+
+ <div class="card">
+  <h3>∞ InfinityOS Updates</h3>
+  <p id="currentVersion">Current version: 1.0.0</p>
+  <button onclick="checkForUpdates()">Check for updates</button>
+ </div>
+</main>
+
+<div class="update-popup" id="updatePopup">
+ <div class="update-box">
+  <h2>∞ InfinityOS</h2>
+  <h2 id="updateTitle">Update available!</h2>
+  <p id="updateMessage">A new update is ready.</p>
+  <p id="updateVersion">Version 1.1.0</p>
+  <button onclick="installUpdate()">UPDATE NOW</button>
+  <button onclick="closeUpdate()">Maybe later</button>
+ </div>
+</div>
+
+<script>
+const APP_VERSION="1.0.0";
+
+const island=document.getElementById("island");
+let playing=false;
+let currentTrack=0;
+let latestUpdate=null;
+
+const tracks=[
+ "InfinityOS Music",
+ "Next Track",
+ "My Playlist"
+];
+
+function toggleIsland(){
+ island.classList.toggle("expanded");
+}
+
+function playMusic(){
+ playing=!playing;
+ document.getElementById("play").textContent=playing?"Ⅱ":"▶";
+ document.getElementById("islandStatus").textContent=
+ playing?"Music playing":"Music paused";
+ document.getElementById("musicStatus").textContent=
+ playing?"Now playing":"Music paused";
+ document.getElementById("song").textContent=tracks[currentTrack];
+}
+
+function next(){
+ currentTrack=(currentTrack+1)%tracks.length;
+ document.getElementById("song").textContent=tracks[currentTrack];
+}
+
+function previous(){
+ currentTrack=(currentTrack-1+tracks.length)%tracks.length;
+ document.getElementById("song").textContent=tracks[currentTrack];
+}
+
+function showNotice(title,message){
+ document.getElementById("noticeTitle").textContent=title;
+ document.getElementById("noticeText").textContent=message;
+ const n=document.getElementById("notice");
+ n.style.display="block";
+ clearTimeout(window.noticeTimer);
+ window.noticeTimer=setTimeout(()=>n.style.display="none",3000);
+}
+
+function updateClock(){
+ document.getElementById("clock").textContent=
+ new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+}
+updateClock();
+setInterval(updateClock,1000);
+
+// Battery information where supported
+if(navigator.getBattery){
+ navigator.getBattery().then(b=>{
+  function updateBattery(){
+   document.getElementById("battery").textContent=
+    Math.round(b.level*100)+"% battery "+(b.charging?"⚡ Charging":"");
+  }
+  updateBattery();
+  b.addEventListener("levelchange",updateBattery);
+  b.addEventListener("chargingchange",updateBattery);
+ }).catch(()=>{});
+}else{
+ document.getElementById("battery").textContent="Battery API unavailable";
+}
+
+// GitHub update system
+async function checkForUpdates(){
+ try{
+  const response=await fetch("./version.json?t="+Date.now(),
+   {cache:"no-store"});
+  if(!response.ok)throw new Error("Version file unavailable");
+
+  const data=await response.json();
+  latestUpdate=data;
+
+  document.getElementById("currentVersion").textContent=
+   "Current version: "+APP_VERSION;
+
+  if(data.version!==APP_VERSION){
+   document.getElementById("updateTitle").textContent=
+    data.title||"Update available!";
+   document.getElementById("updateMessage").textContent=
+    data.message||"A new InfinityOS update is ready.";
+   document.getElementById("updateVersion").textContent=
+    "Version "+data.version;
+   document.getElementById("updatePopup").style.display="flex";
+  }else{
+   showNotice("InfinityOS","You have the latest version!");
+  }
+ }catch(error){
+  showNotice("Update check","Could not check for updates.");
+ }
+}
+
+function installUpdate(){
+ if(!latestUpdate)return;
+ // Reloads the latest hosted web app.
+ window.location.reload();
+}
+
+function closeUpdate(){
+ document.getElementById("updatePopup").style.display="none";
+}
+
+checkForUpdates();
+setInterval(checkForUpdates,60000);
+</script>
+
+</body>
+</html>
